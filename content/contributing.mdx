@@ -1,0 +1,31 @@
+> **External pull requests are not accepted yet.** The Developer Certificate of Origin 1.1 is adopted for software contributions and the licences are active (Apache-2.0 for software, CC BY 4.0 for specifications and documentation). Contributions stay paused until a Code of Conduct contact is designated and the royalty-free commitment for specification text is approved after legal review. Issues, discussions and RFC drafts are welcome.
+
+## Ways to take part now
+
+- **Try it.** Build and run the SDK, CLI, reference server and web verifier from source, and report what breaks.
+- **Review the specification.** Read the frozen v0.1 draft in `tiwizi-spec` and open issues for errors and gaps.
+- **Discuss the pending decisions.** DP-1 to DP-10 have discussion drafts in the governance repository (`rfcs/pending/`).
+- **Reproduce the evidence.** `tiwizi-conformance` explains how to rerun the official suites, the interoperability checks and the cross-repository validation.
+
+## When pull requests open
+
+- **Sign off every commit** (`git commit -s`) under the Developer Certificate of Origin.
+- **Use synthetic data only.** Never commit keys, tokens, real personal data or third-party assets without a rights review.
+- **Keep frozen identifiers unchanged** (`@volunteer-protocol/*` packages until an approved migration, `urn:volunteer-protocol:v0.1:*`, `VolunteerContributionCredential`, the proof format). Changing them needs a versioned specification.
+- **Do not add protocol features** to v0.1; expansion requires a separately reviewed specification.
+- **Open an issue or RFC first** for anything substantial, and disclose substantial AI assistance.
+
+## Checks to run
+
+```bash
+npm ci --ignore-scripts
+npm run build
+npm run format:check && npm run lint && npm run typecheck
+npm test
+```
+
+Each repository's README lists its own additional checks: for example `npm run test:unit` in tiwizi-verifier, and `npm run check:links` and `npm run test:smoke` in docs.
+
+## Security reports
+
+Never in a public issue. Use GitHub private vulnerability reporting on the affected repository; see [Security and privacy](/security-and-privacy/).

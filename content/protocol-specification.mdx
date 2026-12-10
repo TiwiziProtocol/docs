@@ -1,0 +1,64 @@
+> **Status: provisional draft.** This page restates the requirements of the v0.1 profile and separates them from choices made by the reference implementation. The authoritative text is [spec/v0.1/specification.md](repo:spec/v0.1/specification.md); where this page differs, that file governs. The profile is a draft target: its requirements describe intended behavior and are not assertions that any implementation conforms. No W3C compliance and no independent interoperability are claimed.
+
+## Terminology
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY" and "OPTIONAL" in this section are to be interpreted as described in BCP 14 (RFC 2119 and RFC 8174) when, and only when, they appear in all capitals. Text outside the "Normative requirements" section is informative.
+
+## Normative requirements (draft v0.1)
+
+### Standards basis
+
+The profile builds on VC Data Model 2.0, VC Data Integrity 1.0, Data Integrity EdDSA Cryptosuites v1.0 and Bitstring Status List v1.0, each a W3C Recommendation of 15 May 2025, together with RFC 3339, JSON-LD and JSON Schema 2020-12. Where this profile and those standards differ, the standards take precedence.
+
+### Credential
+
+- An issuer MUST have an HTTPS identity and an explicitly authorized assertion verification method.
+- A credential MUST have a unique opaque URI `id`, a `validFrom`, an optional `validUntil`, one issuer-scoped opaque subject identifier, one contribution, one revocation status entry, and a `DataIntegrityProof` using `eddsa-rdfc-2022` with proof purpose `assertionMethod`.
+- A credential expiration MUST follow its validity start.
+- A contribution MUST contain an opaque activity URI, RFC 3339 start and end with a timezone, a positive integral number of approved minutes no greater than the elapsed time, bounded role text, and an approval method of `manual_review` or `reviewed_attendance`. The end MUST follow the start.
+- Pseudonyms and activity identifiers MUST NOT encode contact data, government IDs or private evidence.
+- Contexts MUST be pinned and unknown contexts MUST be rejected.
+
+### Issuance and lifecycle
+
+- An issuer MUST verify scoped organizational authorization and approval before issuance. Cancelled or unapproved activities MUST NOT be issued.
+- An issuer MUST enforce source-version uniqueness transactionally and MUST handle local overlaps by review.
+- Signed documents MUST NOT be edited. A correction MUST produce a new credential and status index, MUST revoke the superseded credential, and MUST retain a private audit relation.
+- A durable recovery process MUST avoid treating a replacement as current until the old revocation is published; failures MUST remain pending.
+
+### Verification
+
+- A verifier MUST distinguish proof validity, issuer key authorization, current status, local issuer trust, presenter identity and claim accuracy.
+- Unknown status MUST NOT be treated as active.
+- Revocation is irreversible in this profile.
+- Freshness, signature and purpose of status lists, and anti-rollback policy, MUST be checked under configured policy.
+- Network resolution MUST resist SSRF, DNS rebinding, redirect abuse, decompression bombs, resource exhaustion and rollback.
+
+## Not claimed by the profile
+
+Selective disclosure, holder binding, replay protection, a guarantee of truth and Open Badges compliance are not provided.
+
+## Reference implementation choices (informative)
+
+These are decisions of the TypeScript reference. Another implementation may choose differently and still follow the profile.
+
+| Area                 | Reference choice                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| Key type             | Ed25519 Multikey                                                                                 |
+| Libraries            | Digital Bazaar `vc`, `data-integrity`, `eddsa-rdfc-2022-cryptosuite`, `vc-bitstring-status-list` |
+| Status list lifetime | `validUntil` is one hour after `validFrom`; no automatic refresh                                 |
+| Verifier freshness   | Configurable maximum status age per policy                                                       |
+| Resolver             | Offline by default; HTTPS only on port 443 with exact URL and origin allowlists                  |
+| Storage              | SQLite via `node:sqlite`; single writer per issuer storage directory                             |
+| Idempotency          | Header `Idempotency-Key` of 1–128 ASCII characters                                               |
+| Approval source      | Operator-managed JSON registry standing in for a system of record                                |
+| Evidence authority   | Synthetic local JWS (EdDSA) service; not a public timestamp service                              |
+| Revocation reasons   | `issued_in_error`, `contribution_withdrawn`, `subject_request`, `superseded`                     |
+| Limits               | Credential at most 65,536 bytes; verification envelope at most 66,560 bytes                      |
+
+## Known gaps (informative)
+
+- Historical key authorization and compromise semantics are specified only in part; the reference implements a synthetic evidence model.
+- The context identifier and vocabulary URNs are internal placeholders awaiting naming and namespace review. They are frozen for v0.1 compatibility and not renamed.
+- W3C test suites are not vendored; conformance is limited to documented tests. See `reports/STANDARDS_CONFORMANCE_REPORT.md` and `reports/CONFORMANCE_MATRIX.md` in tiwizi-conformance.
+- No independent implementation has verified credentials in both directions.

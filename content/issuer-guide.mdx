@@ -1,0 +1,40 @@
+This guide is for developers who would implement or operate an issuer. It describes what the reference implementation requires; it does not claim the reference is suitable for production.
+
+## What an issuer must have
+
+1. **An HTTPS identity.** The issuer identifier is an `https` URL without query or fragment. It serves a controller document containing the public verification methods (`assertionMethod`).
+2. **A signing key** (Ed25519), recorded in a hash-chained key history with an active key.
+3. **A status list.** A signed Bitstring Status List credential at an HTTPS URL, republished on every revocation or correction and refreshed before it expires.
+4. **A trusted approval source.** A system of record that decides, outside any API caller's control, which contributions may be issued and which revocations and corrections are permitted. The reference uses an operator-managed JSON registry as a stand-in.
+5. **Durable storage** for reservations, idempotency, publications and checkpoints, with a single writer.
+
+## Two ways to build on the reference
+
+| Approach                                             | Use when                                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Embed the SDK (`createIssuer`, `issueCredential`, …) | You control the host application and want to supply your own storage adapters, signer and authorization |
+| Run the Reference Server and call its HTTP API       | You want a separate issuer process with the API's authentication, idempotency and recovery behavior     |
+
+## Issuing with the SDK
+
+<CodeFile
+  path="examples/developer-preview/sdk/issue-verify-correct-revoke.mjs"
+  lang="js"
+/>
+
+## Operating the Reference Server as an issuer
+
+1. `tiwizi-api provision --config <file> --tenant <id>` creates the identity, key history and first status list. It refuses to run if any state exists.
+2. Fill the operator authorization registry (`authorizationPath`): `contributionApprovals`, `revocations`, `corrections`. A missing, malformed or group/other-writable registry denies every decision.
+3. Start the issuer with `tiwizi-api --config <file>`. Startup completes any interrupted lifecycle operation before listening and refuses rolled-back publication storage.
+4. Schedule `refresh-status` before lists expire (one-hour validity).
+5. Back up with the issuer stopped and keep external checkpoints ([Backup and recovery](/backup-and-recovery/)).
+
+## Design points worth reading before you build
+
+- **Idempotency and recovery.** Reservations are durable; a crash between steps leaves a recoverable state, and a retry never creates a second credential.
+- **Privacy.** Use pseudonymous subject identifiers and activity URIs that do not embed contact data, government IDs or evidence. Reusing a pseudonym across credentials lets verifiers correlate them.
+- **No cross-organization uniqueness.** Duplicate and overlap checks are local to an issuer.
+- **Key custody.** The reference keeps the key in a file. KMS or HSM custody is not implemented.
+
+See [Credential lifecycle](/credential-lifecycle/), [HTTP API reference](/http-api-reference/) and [Limitations](/limitations/).

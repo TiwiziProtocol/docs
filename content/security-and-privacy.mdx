@@ -1,0 +1,40 @@
+This page describes controls implemented and tested in the synthetic reference, and the privacy properties of the data model. It is **not** a certification, an audit or a legal compliance statement. The internal security assessment is source-level, written by the project, and is not independent. Independent security audit (gate F) is blocked.
+
+## Protocol-level privacy
+
+- The credential subject is an **issuer-scoped opaque identifier**. Pseudonyms and activity identifiers must not encode contact data, government IDs or private evidence.
+- Reusing a pseudonym lets anyone who sees several credentials correlate them. Small cohorts can be identifiable by contribution details even without names.
+- Credentials are bearer documents: no holder binding, no selective disclosure, no replay protection.
+- Revocation checks fetch the issuer's status list. A status list is a public document and does not name credentials, but the issuer can observe fetches.
+- No real personal data is permitted in this preview.
+
+## Verification safety
+
+- Contexts are pinned; unknown contexts are rejected. No network JSON-LD loading is supported.
+- The HTTPS resolver restricts destinations to an exact allowlist, refuses private and special-purpose addresses, non-default ports and redirects, and bounds response size, decompression and time. It checks addresses to resist DNS rebinding.
+- Status lists must be signed, fresh and not older than a list already observed.
+- `unknown` never means active.
+
+## API and server
+
+- Bearer tokens stored only as SHA-256 digests; tokens are not accepted on command lines.
+- Strict request schemas; callers cannot select tenant, issuer, policy, approval or fault injection.
+- Idempotency keys scoped to tenant, principal, action and issuer; every credential-bearing response is `Cache-Control: no-store`.
+- Logs and errors carry stable codes only; tests scan process output for keys, tokens and subjects.
+- Containers run non-root with a read-only filesystem and no capabilities.
+
+## Web Verifier
+
+Server-held token, exact origin matching, streaming size limit, body deadline, rate and concurrency limits, optional fail-closed access gate, per-request nonce CSP, no cookies or browser storage, no third-party requests. See the [Web Verifier](/web-verifier/) page.
+
+## This documentation site
+
+It makes no requests to other origins, loads system fonts only, has no analytics, and stores nothing in your browser (the theme toggle is kept in memory only).
+
+## Not covered
+
+Independent audit and penetration testing, network-scale denial of service, KMS or HSM custody, encrypted backups, end-user authentication, audit-log shipping, legal and privacy-law review (data protection, retention, notices), and accessibility testing with assistive-technology users. Treat all of them as open items ([Limitations](/limitations/)).
+
+## Reporting concerns
+
+Report vulnerabilities privately through GitHub private vulnerability reporting on the affected repository (its **Security** tab), never in a public issue, and never include secrets. The disclosure policy is in the governance repository (`policies/VULNERABILITY_DISCLOSURE_POLICY.md`); maintainers are volunteers and do not guarantee response times.

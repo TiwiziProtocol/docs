@@ -1,0 +1,23 @@
+The v0.1 JSON-LD context and JSON Schema are shown exactly as they are in tiwizi-spec (pinned copies, checked byte for byte and included at build time). Their identifiers use the `urn:volunteer-protocol:v0.1:` namespace, which is frozen for compatibility with already issued credentials even though the project is now named Tiwizi Protocol. Do not change them for branding.
+
+## How they are used
+
+A credential's `@context` is exactly two entries, in order: `https://www.w3.org/ns/credentials/v2` and `urn:volunteer-protocol:v0.1:context`. Its `type` is exactly `["VerifiableCredential", "VolunteerContributionCredential"]`. Contexts are pinned locally; nothing is fetched from the network to resolve them, and unknown contexts are rejected (`CONTEXT_NOT_PINNED`).
+
+The schema checks syntax only. Semantic checks (end after start, minutes within elapsed time, validity ordering), proof, key authorization, status and trust are separate steps.
+
+## JSON-LD context
+
+<CodeFile path="spec/v0.1/contexts/contribution.jsonld" lang="json" />
+
+## JSON Schema (draft 2020-12)
+
+<CodeFile path="spec/v0.1/schemas/credential.schema.json" lang="json" />
+
+## Notes
+
+- Schema `$id` is `urn:volunteer-protocol:v0.1:schema:credential`.
+- `proof` allows `type`, `cryptosuite`, `proofPurpose`, `verificationMethod`, `proofValue` and an optional `created`.
+- `credentialStatus` must be a `BitstringStatusListEntry` with purpose `revocation`; `statusListIndex` is a decimal string without leading zeros, at most 12 characters.
+- `format: uri` and `format: date-time` annotations are validated by the reference validator (Ajv with formats).
+- The v0.1 schema and context are frozen; a change requires a new versioned specification, with v0.1 retained so historical credentials stay verifiable.

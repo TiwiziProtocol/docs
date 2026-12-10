@@ -1,0 +1,27 @@
+The roadmap is the founder-approved staged launch (FD-09). Every stage requires documented gate evidence; none advances on engineering completion alone. No dates are promised.
+
+| Stage                  | Meaning                                                                           | State                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Private Alpha          | Synthetic core, SDK, CLI, API and Reference Server in a private repository        | Completed for the synthetic reference scope                                                              |
+| Developer Preview      | A coherent developer experience and release-candidate documentation for reviewers | v0.1.0-alpha.1 prepared as an experimental Public Developer Preview                                      |
+| Public Beta            | Wider external use                                                                | Requires specification consistency, standards conformance, independent security audit and legal approval |
+| Pilot                  | Real-world use with an adopting organisation                                      | Requires privacy, legal and security approvals; no real-data pilot is authorized                         |
+| Official Global Launch | General availability                                                              | Not started                                                                                              |
+
+## What is already built
+
+Specification v0.1 (draft), core, issuer, verifier, SDK, CLI, HTTP API, Reference Server with backup and restore and a pinned container deployment, and the Web Verifier, all on synthetic data.
+
+## Blocking evidence for later stages
+
+- Independent interoperability: an independently implemented verifier checking credentials in both directions.
+- Independent security audit and a threat-model review.
+- Legal and privacy review for production, the specification patent commitment, and trademark clearance.
+- Production hardening: multi-writer or high availability, KMS or HSM keys, encrypted backups, monitoring.
+- Standards evidence: vendored W3C test suites run against the implementation.
+
+## Research tracks, not promises
+
+Achievements and skills, selective disclosure, holder binding, wallet exchange, global deduplication and issuer federation are research topics. They are not part of v0.1 (FD-08).
+
+For the current status see the release policy in the governance repository and [Limitations](/limitations/).

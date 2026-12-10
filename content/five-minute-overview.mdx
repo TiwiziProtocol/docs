@@ -1,0 +1,30 @@
+This is the whole system in five steps. Every step maps to a tested command or page.
+
+## 1. An issuer signs a credential
+
+An organization with an issuer identity (an HTTPS URL) and an authorized signing key approves a contribution and issues a credential. The signed document contains the contribution, a status entry and a Data Integrity proof. See the [issuer guide](/issuer-guide/).
+
+## 2. The credential is handed to the volunteer
+
+The issuer exports the exact signed bytes. The volunteer (or anyone they share it with) keeps a JSON file. Nothing is edited after signing.
+
+## 3. A verifier checks it
+
+A verifier resolves the issuer's published controller document and signed status list over HTTPS, then returns six separate outcomes. See the [verifier guide](/verifier-guide/) and the [Web Verifier](/web-verifier/).
+
+| Outcome               | Possible values                                                           |
+| --------------------- | ------------------------------------------------------------------------- |
+| `proof`               | `valid`, `invalid`, `unknown`, `not_checked`                              |
+| `issuerAuthorization` | `valid`, `invalid`, `unknown`, `not_checked`                              |
+| `status`              | `active`, `revoked`, `unknown`                                            |
+| `issuerTrust`         | `trusted`, `untrusted` (membership of this verifier's list, nothing more) |
+| `presenterIdentity`   | always `not_checked`                                                      |
+| `claimAccuracy`       | always `not_checked`                                                      |
+
+## 4. Mistakes are fixed by replacement
+
+A correction issues a new credential and revokes the old one in a defined order. A mistaken credential can also simply be revoked. See [Credential lifecycle](/credential-lifecycle/).
+
+## 5. Try it yourself
+
+With Node 24 and clones of the TiwiziProtocol repositories, the shortest path is the CLI walkthrough in [Examples](/examples/). With Docker, run the [Reference Server quickstart](/reference-server-quickstart/) for the full issuer, independent verifier, correction, revocation and backup cycle.

@@ -1,0 +1,35 @@
+version = 1
+SPDX-PackageName = "Tiwizi Protocol"
+SPDX-PackageSupplier = "Jawad Benhammou"
+SPDX-PackageDownloadLocation = "https://github.com/TiwiziProtocol"
+
+# Default for every file not matched by a later annotation (later annotations take precedence).
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Jawad Benhammou"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["content/**", "screenshots/**", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "EVIDENCE.md"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Jawad Benhammou"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "sources/spec/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Jawad Benhammou (copied from tiwizi-spec)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "sources/examples/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Jawad Benhammou (copied from tiwizi-conformance)"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "sources/deploy/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Jawad Benhammou (copied from tiwizi-server)"
+SPDX-License-Identifier = "Apache-2.0"

@@ -1,0 +1,55 @@
+`@volunteer-protocol/sdk` is the typed public API over the core, issuer and verifier packages. It is private and unpublished: build it from tiwizi-sdk-js ([Installation](/installation/)). The reference below is derived from tiwizi-sdk-js `docs/API.md` and `packages/sdk/src/index.ts`; the TypeScript declarations are authoritative.
+
+## Safe defaults
+
+- **Offline resolver by default.** `createOfflineResolver` serves only pinned documents; every other URI is refused.
+- **HTTPS is opt-in.** `createHttpsResolver` requires `enabled: true`, exact `allowedUrls` and `allowedOrigins`, and pinned contexts; it throws `HTTPS_RESOLUTION_DISABLED` otherwise.
+- **Explicit key history.** `createIssuer` requires a lifecycle-aware `keyHistory` (`withActiveAsync`), otherwise `KEY_HISTORY_REQUIRED` or `ISSUER_CONFIGURATION_REQUIRED`.
+- **Separate outcomes.** `verifyCredentialWrapper` returns one field per question and no `verified` boolean. Missing evidence in historical mode gives `issuerAuthorization: "unknown"`.
+- **Opaque stores.** SQLite adapters hide their database handle.
+
+## Issuer functions
+
+```ts
+createIssuer(config: IssuerConfig): CredentialIssuer
+issueCredential(issuer, request: IssuanceRequest, statusDocument): Promise<{ credentialId; statusIndex }>
+exportCredential(store, request, credentialId, statusDocument): Promise<string>   // JSON string
+requestCorrection(issuer, request, oldCredentialId): Promise<{ credentialId; statusIndex }>
+requestRevocation(...)   // records the decision
+publishRevocation(issuer, request, oldCredentialId): Promise<void>
+```
+
+`IssuerConfig` holds `store`, `signer`, `schema`, `statusListCredential`, `keyHistory`, `publisher`, `documentLoader`, `maxAgeMs` and optionally `tenantId`. `exportCredential` cannot bypass a stale status list (`STATUS_STALE`).
+
+## Verifier function
+
+```ts
+verifyCredentialWrapper(options: VerifyOptions & VerifierConfig): Promise<VerificationResult>
+// VerifyOptions: credential, statusDocument, documentLoader, validateShape?, now?, authorizationPolicy?
+// VerifierConfig: schema, statusPolicy { maxAgeMs }, documentLoader, keyHistory?, tenantId?
+// Result: proof, issuerAuthorization, status, issuerTrust, presenterIdentity, claimAccuracy, issues[]
+```
+
+## Resolvers, key history and evidence
+
+```ts
+createOfflineResolver({ pinnedDocuments, maxBytes?, maxDocuments? })
+createHttpsResolver({ enabled: true, allowedUrls, allowedOrigins, pinnedDocuments, maxBytes?, maxCacheEntries? })
+createKeyHistory({ path, tenantId, issuer, authorize })          // hash-chained; rollback detection
+createEvidenceAuthority({ path, authorityId, privateKey, history, documentLoader, maxAgeMs? })  // synthetic, local
+```
+
+## Storage adapters
+
+`createSqliteIssuanceStore`, `createSqlitePublicationStore` (atomic `compareAndSwap`) and `createSqliteStatusStore` (bounded cache, rollback and equivocation detection) are reference adapters that implement the `IssuanceStore`, `PublicationStore` and `StatusStore` interfaces. Production deployments are expected to provide their own implementations; see `docs/STORAGE_ADAPTER_GUIDE.md` in tiwizi-sdk-js. Browser use is not claimed.
+
+## Errors
+
+`SdkError` carries a `code`; its message is `CODE: details`. Codes include `ISSUER_CONFIGURATION_REQUIRED`, `KEY_HISTORY_REQUIRED`, `HTTPS_RESOLUTION_DISABLED` and `STORE_INVALID`. See the [Error reference](/error-reference/).
+
+## Worked example
+
+<CodeFile
+  path="examples/developer-preview/sdk/issue-verify-correct-revoke.mjs"
+  lang="js"
+/>

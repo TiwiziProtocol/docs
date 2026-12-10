@@ -1,0 +1,48 @@
+The Web Verifier (repository `tiwizi-verifier`) lets a person check one credential in a browser. It is an independently deployable Next.js application and a **client of the verification API only**: no cryptography, no issuer code, no key material and no trust decisions. Experimental Developer Preview, synthetic data only.
+
+## Flow
+
+1. The user uploads a `.json` or `.jsonld` file or pastes JSON (at most 64 KiB), checked structurally in the browser. Nothing is sent until **Verify credential**.
+2. The browser posts `{ "credential": … }` to the app's own `/api/verify`.
+3. The server re-validates origin, media type, size, schema, rate and concurrency, then forwards the credential with a **server-held** token to the verifier API the operator configured.
+4. The answer is accepted only if it matches the documented contract exactly; the page shows six independent outcomes, issues, policy id and check time. There is no "verified" badge.
+
+## Configuration (operator environment only)
+
+| Variable                               | Required | Meaning                                                                                  |
+| -------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `TIWIZI_VERIFIER_API_URL`              | yes      | Origin of the verifier API (no credentials, path or query)                               |
+| `TIWIZI_VERIFIER_API_TOKEN` or `_FILE` | yes      | Bearer token with only `credentials:verify`; never both                                  |
+| `NODE_EXTRA_CA_CERTS`                  | if HTTPS | CA bundle for the verifier's TLS certificate                                             |
+| `TIWIZI_WEB_UPSTREAM_TIMEOUT_MS`       | no       | Default 20000 (1000–60000)                                                               |
+| `TIWIZI_WEB_BODY_DEADLINE_MS`          | no       | Total time allowed to receive a request body. Default 10000 (500–60000)                  |
+| `TIWIZI_WEB_RATE_LIMIT_PER_MINUTE`     | no       | Default 30 per client key                                                                |
+| `TIWIZI_WEB_MAX_CONCURRENT`            | no       | Default 8 in-flight verifications                                                        |
+| `TIWIZI_WEB_ALLOWED_ORIGINS`           | no       | Comma-separated exact origins (scheme, host, port)                                       |
+| `TIWIZI_WEB_TRUSTED_PROXY_HOPS`        | no       | Default 0. Requires `TIWIZI_WEB_ALLOWED_ORIGINS`                                         |
+| `TIWIZI_WEB_ACCESS_SHA256`             | no       | SHA-256 hex (64 lowercase hex characters) of `user:password`; enables an HTTP Basic gate |
+
+## Hardening rules
+
+- **Exact origin matching.** When `TIWIZI_WEB_ALLOWED_ORIGINS` is set, the `Origin` header must equal one configured origin exactly, including the scheme. `Host` and forwarded headers are not consulted. Without it, the origin's scheme must equal the scheme the server received the request on and its host must equal `Host`; behind TLS termination that refuses everything, so configure the public origin.
+- **Trusted reverse proxy.** `X-Forwarded-For` is used for rate-limit keys only when `TIWIZI_WEB_TRUSTED_PROXY_HOPS` is greater than zero, taking the entry that many positions from the right (the one your own proxy appended). `X-Forwarded-Host` is never used to decide origin. Setting hops without allowed origins is refused at startup with `TRUSTED_PROXY_REQUIRES_ALLOWED_ORIGINS`. Your proxy must overwrite, not append to, client-supplied forwarding headers it does not control, and must be the only way to reach the app.
+- **Body ingestion deadline.** The whole request body must arrive within `TIWIZI_WEB_BODY_DEADLINE_MS`; otherwise the app answers `408 REQUEST_TIMEOUT` and cancels the read.
+- **Cancellation.** If the client disconnects, or an upstream read stalls, blocked stream reads are interrupted and the concurrency slot is released.
+- **Fail-closed access gate.** A set but invalid `TIWIZI_WEB_ACCESS_SHA256` makes startup validation fail and makes every non-probe request answer `503`; it never silently opens the app.
+- **No server secrets in the browser.** Unit tests check that no client component imports server-only modules or reads the token variables, and a build check scans every browser-served file for canary secrets and server-only identifiers.
+
+Other controls: JSON-only media type, 66,560-byte streaming body limit, fixed-window rate limit, concurrency gate, upstream timeout and response-size cap, no redirects, per-request nonce CSP, no cookies or browser storage, fixed-field logs. Residual risks (in-memory limits per process, operator-supplied TLS, no end-user authentication beyond the optional Basic gate) are in tiwizi-verifier `docs/WEB_VERIFIER_SECURITY.md`.
+
+## Run it
+
+In a tiwizi-server checkout, with tiwizi-verifier checked out next to it:
+
+```bash
+WEB=1 bash deploy/quickstart.sh     # full quickstart, then the web verifier checks (31 in total)
+```
+
+The web service mounts only its own volume with the verifier-scoped token and the public CA; it mounts no issuer volume.
+
+## Result handling
+
+Failures to process are shown as **No verification result** with fixed text and codes (see the [Error reference](/error-reference/)); they are never shown as a pass or fail of the credential. "Trusted" means only "on this verifier's authorized-issuer list".

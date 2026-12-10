@@ -1,0 +1,12 @@
+[
+  {
+    "file": "sources/spec/v0.1/specification.md",
+    "target": "../../CAPABILITY_MATRIX.md",
+    "reason": "Pinned byte-for-byte copy of the frozen tiwizi-spec v0.1 specification (sources/SOURCES.json). CAPABILITY_MATRIX.md stayed in the private archive of the development repository."
+  },
+  {
+    "file": "sources/spec/v0.1/specification.md",
+    "target": "SPECIFICATION_REVIEW.md",
+    "reason": "Pinned copy of one file: the review sits next to the specification in tiwizi-spec (v0.1/SPECIFICATION_REVIEW.md) and is not included in this site."
+  }
+]

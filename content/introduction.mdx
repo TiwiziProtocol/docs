@@ -1,0 +1,39 @@
+Tiwizi Protocol — open standards and infrastructure for verifiable volunteering and human contributions — is an open specification and reference implementation for issuing and verifying a signed record that one organization approved one volunteer contribution.
+
+> **Status: v0.1.0-alpha.1 — Public Developer Preview (experimental).** Not suitable for production credentials, real personal data, regulated deployments or operational reliance. Everything documented here runs on synthetic data. Nothing is published to npm, deployed, independently security-audited, legally cleared for production or certified, and no independent interoperability verification has been completed (see [Limitations](/limitations/)).
+
+## Names you will see
+
+Tiwizi Protocol is the official project name. OpenVolunteer was the former working name and still appears in older reports. The following identifiers are **frozen for v0.1 compatibility** and are deliberately not renamed, so that credentials issued today remain verifiable:
+
+| Identifier                      | Value                                               |
+| ------------------------------- | --------------------------------------------------- |
+| npm package scope (unpublished) | `@volunteer-protocol/*`                             |
+| Credential type                 | `VolunteerContributionCredential`                   |
+| JSON-LD context                 | `urn:volunteer-protocol:v0.1:context`               |
+| Vocabulary and schema URNs      | `urn:volunteer-protocol:v0.1:*`                     |
+| Proof format                    | `DataIntegrityProof`, cryptosuite `eddsa-rdfc-2022` |
+
+The command-line tool is called `tiwizi`; the reference server binary is `tiwizi-api`.
+
+## Where the code is
+
+The project is split into repositories in the TiwiziProtocol organization. They are private while publication is prepared.
+
+| Component                       | Repository                                              | Purpose                                          |
+| ------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| Specification (v0.1, draft)     | `tiwizi-spec`                                           | Profile, JSON-LD context, JSON Schema            |
+| Core, issuer, verifier packages | `tiwizi-sdk-js` (`packages/core`, `issuer`, `verifier`) | Validation, issuance lifecycle, verification     |
+| SDK                             | `tiwizi-sdk-js` (`packages/sdk`)                        | Typed facade over the packages above             |
+| CLI                             | `tiwizi-cli`                                            | `tiwizi` local operator tool                     |
+| HTTP API and Reference Server   | `tiwizi-server`                                         | `tiwizi-api` issuer, verifier and combined roles |
+| Web Verifier                    | `tiwizi-verifier`                                       | Browser client of the verification API           |
+| Conformance and examples        | `tiwizi-conformance`                                    | Test vectors, standards tests, examples          |
+| This documentation              | `docs`                                                  | Static developer portal                          |
+| Governance                      | `governance`                                            | Founder decisions, open decisions, proposals     |
+
+## Where to go next
+
+- New to the idea: [What Tiwizi Protocol is](/what-it-is/), [what it is not](/what-it-is-not/) and the [five-minute overview](/five-minute-overview/).
+- Want to run it: [Installation](/installation/) then the [Reference Server quickstart](/reference-server-quickstart/).
+- Building an integration: [SDK guide](/sdk-guide/), [HTTP API reference](/http-api-reference/), [issuer guide](/issuer-guide/) and [verifier guide](/verifier-guide/).

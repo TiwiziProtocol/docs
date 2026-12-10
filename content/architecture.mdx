@@ -1,0 +1,43 @@
+## Components
+
+```text
+                issuer organization                              relying party
+ ┌──────────────────────────────────────────┐        ┌───────────────────────────────┐
+ │ Reference Server (issuer role)           │        │ Verifier API (verifier role)  │
+ │  - issuance / correction / revocation    │  HTTPS │  - tenant verifier policy     │
+ │  - signing key + key history (SQLite)    │◀───────│  - trusted key history        │
+ │  - signed status list + checkpoints      │        │  - status rollback store      │
+ │  - public: controller doc, status list   │        └──────────────▲────────────────┘
+ └──────────────────────────────────────────┘                       │ bearer token (server-held)
+            ▲                                           ┌───────────┴────────────┐
+            │ SDK / CLI (in-process)                    │ Web Verifier (Next.js) │◀── browser
+            └──── packages/sdk, packages/cli            └────────────────────────┘
+```
+
+The Web Verifier is a client of the verification API only. It contains no cryptography, no issuer code and no trust decisions.
+
+## Packages
+
+| Package                        | Role                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| `@volunteer-protocol/core`     | Schema validation, semantic checks (interval, minutes, time), pinned contexts        |
+| `@volunteer-protocol/issuer`   | Issuance reservations, signing, correction, revocation, key history, SQLite adapters |
+| `@volunteer-protocol/verifier` | Proof, key authorization, status verification, resolvers, rollback store             |
+| `@volunteer-protocol/sdk`      | Typed public API over the three packages above                                       |
+| `@volunteer-protocol/cli`      | `tiwizi` command                                                                     |
+| `@volunteer-protocol/api`      | HTTP API and `tiwizi-api` reference server                                           |
+
+All packages are private and unpublished. See [Installation](/installation/) for building from source.
+
+## Design rules that run through the code
+
+- **Fail closed.** Missing evidence, stale or rolled-back status, unavailable stores and invalid configuration produce `unknown`, a refusal or a non-zero exit, never a pass.
+- **Offline by default.** The SDK resolver loads only pinned documents. HTTPS resolution needs an explicit `enabled: true` and exact allowlists.
+- **Separate outcomes.** Proof, authorization, status and trust are never merged.
+- **Reuse, do not duplicate.** The CLI, API and Web Verifier go through the SDK or the verification API; none re-implements cryptography.
+- **Immutable signed bytes.** Corrections create new credentials.
+- **Single writer per issuer storage.** Enforced with a kernel-released file lock (see [Docker deployment](/docker-deployment/)).
+
+## Data stores (reference choices)
+
+SQLite files for the key history (hash-chained), issuance store, publication store, publication checkpoints, idempotency and lifecycle records, and the verifier's status-rollback store. SQLite is a replaceable reference adapter; see the [SDK guide](/sdk-guide/#storage-adapters).

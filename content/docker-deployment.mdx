@@ -1,0 +1,47 @@
+The reference deployment is a pinned image plus a Compose project. It demonstrates operability with synthetic secrets; it is not a production hardening guide.
+
+## Image
+
+| Control                   | How                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| Pinned base               | `node:24-bookworm-slim` by index digest                                                  |
+| Reproducible dependencies | `npm ci --ignore-scripts` from the committed lockfile; dev dependencies pruned           |
+| Non-root                  | User and group 10001 (web verifier: 10002)                                               |
+| No secrets in the image   | `.dockerignore` excludes keys, PEMs, tokens, SQLite files; runtime directories are empty |
+| Fail closed               | Without a configuration file the container exits non-zero                                |
+| Shutdown                  | `SIGTERM`; drains up to 10 seconds then exits 0                                          |
+| Health                    | `tiwizi-api probe` against loopback `/ready`                                             |
+
+tiwizi-server `deploy/scripts/image-check.sh` verifies these properties; CI runs it.
+
+## Containers
+
+Every long-running and operator service uses a read-only root filesystem, a small `/tmp` tmpfs, all capabilities dropped, `no-new-privileges`, and an init process. Provisioning and restore run with no network.
+
+## Isolation between issuer and verifier
+
+The verifier mounts **no** issuer volume. It learns the issuer's key only over HTTPS during onboarding and status only from the public status list. The web verifier has its own volume holding only the verifier-scoped token and public CA.
+
+## Network
+
+The verifier's resolver refuses private and special-purpose addresses and non-default ports. To keep that protection on in the demo, the Compose `protocol` network is `internal: true` and uses `11.0.0.0/24` as a synthetic stand-in for public addresses, with the issuer at `issuer.tiwizi.test:443`. Do not attach it to other networks and never relax the resolver policy to make a deployment work.
+
+## Commands
+
+In a tiwizi-server checkout:
+
+```bash
+bash deploy/quickstart.sh            # build image, run all ten steps, clean up
+KEEP=1 bash deploy/quickstart.sh     # keep running
+WEB=1 bash deploy/quickstart.sh      # add the Web Verifier profile
+```
+
+The server itself: `tiwizi-api --config <file>`, with `provision`, `refresh-status`, `checkpoint`, `backup`, `restore`, `trust-issuer` and `probe` subcommands. Each prints one JSON event per line on stdout; failures print `{"event":"<COMMAND>_FAILED","code":"<CODE>"}` on stderr and exit 1.
+
+## Single writer
+
+Each issuer storage directory has one writer (`<baseDir>/writer.lock`, released by the kernel on crash). The server, `provision`, `refresh-status`, `backup` and `restore` each take it and otherwise fail with `STORAGE_WRITER_LOCKED`. This holds only on a **local filesystem with one mounting host**.
+
+## What the operator must still provide
+
+Real CA-issued certificates and renewal, secret storage, encrypted and off-site backups, host hardening, image rebuilds, log retention, monitoring, network policy and scheduled `refresh-status`. High availability, KMS or HSM keys, online issuer backup and externally anchored checkpoints are not implemented.

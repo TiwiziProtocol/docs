@@ -1,0 +1,64 @@
+{
+  "note": "Byte-for-byte copies of upstream files that documentation pages include at build time. Never edit them here: update them from the named commit and run node scripts/check-sources.mjs.",
+  "repositories": {
+    "tiwizi-spec": {
+      "repository": "TiwiziProtocol/tiwizi-spec",
+      "commit": "c3280c2e39cc82fb5baab5f159a76b8fbd5ce1a7"
+    },
+    "tiwizi-conformance": {
+      "repository": "TiwiziProtocol/tiwizi-conformance",
+      "commit": "c5471588eec5507bcc29ee1e5bfca6fc542993ad"
+    },
+    "tiwizi-server": {
+      "repository": "TiwiziProtocol/tiwizi-server",
+      "commit": "2af19a76b24e0d5b1e17c0b90374b81cc9a36b3a"
+    }
+  },
+  "files": {
+    "spec/v0.1/contexts/contribution.jsonld": {
+      "repository": "tiwizi-spec",
+      "path": "v0.1/contexts/contribution.jsonld",
+      "sha256": "360cc2dee753f234be3866edfbd4e2aabad74c918a334af11628e7801b2beb86"
+    },
+    "spec/v0.1/schemas/credential.schema.json": {
+      "repository": "tiwizi-spec",
+      "path": "v0.1/schemas/credential.schema.json",
+      "sha256": "575c5d9b746f761054bf422b3b6b74004a6ea5c40212782678f8b298a1cc73fd"
+    },
+    "spec/v0.1/specification.md": {
+      "repository": "tiwizi-spec",
+      "path": "v0.1/specification.md",
+      "sha256": "12905f08ea91b08bfaf8df11312d8b47e00dc74725e3aa0ca038f29bdf0f3e94"
+    },
+    "examples/developer-preview/sdk/issue-verify-correct-revoke.mjs": {
+      "repository": "tiwizi-conformance",
+      "path": "examples/developer-preview/sdk/issue-verify-correct-revoke.mjs",
+      "sha256": "4df13a2575f9de0703a11bff0c6af83a714ac05236e86e2ca8ec9077bfb233b4"
+    },
+    "examples/developer-preview/cli/walkthrough.sh": {
+      "repository": "tiwizi-conformance",
+      "path": "examples/developer-preview/cli/walkthrough.sh",
+      "sha256": "f33ca109f504edcb843a70c5efb919077d521fb7ee88e9251a973c28d0fef618"
+    },
+    "examples/developer-preview/http-api/issuer-http.mjs": {
+      "repository": "tiwizi-conformance",
+      "path": "examples/developer-preview/http-api/issuer-http.mjs",
+      "sha256": "f7e11fc6454656ac4332e0725df62b9b8e71fb56500b745442c3af13cef99f19"
+    },
+    "examples/developer-preview/docker/online-verification.sh": {
+      "repository": "tiwizi-conformance",
+      "path": "examples/developer-preview/docker/online-verification.sh",
+      "sha256": "47804c71599bd3cfd5e0e103fd1da31aa65f6130fdf71ff82b8dd24469ad222c"
+    },
+    "deploy/quickstart.sh": {
+      "repository": "tiwizi-server",
+      "path": "deploy/quickstart.sh",
+      "sha256": "0638913d74867e80c1e64828d1b95c2d411b7396815b380f32c3c06aca00e861"
+    },
+    "deploy/client/tiwizi-client.mjs": {
+      "repository": "tiwizi-server",
+      "path": "deploy/client/tiwizi-client.mjs",
+      "sha256": "cd8dab270ff0bbc4ee618dd9b9387c8cf9ab4dba985562458d3f00701cbec2e0"
+    }
+  }
+}

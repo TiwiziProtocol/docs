@@ -1,0 +1,37 @@
+A verifier answers separate questions and leaves the decision to the relying party. This guide covers what a verifier needs and how the reference verifier behaves.
+
+## What a verifier needs
+
+- **A policy** per tenant: the authorized issuers, each issuer's exact allowed URLs and origins, a CA bundle for HTTPS, the maximum status age and a rollback directory.
+- **A trusted public key history** for every issuer it recognizes. In the reference, `tiwizi-api trust-issuer` fetches the issuer's controller document over HTTPS and records its key; pass `--expect-key <multibase>` to pin the expected key.
+- **Persistent rollback storage** for status-list observations.
+
+A verifier role never needs issuer storage, signing keys or the idempotency store, and the Compose deployment mounts none of them.
+
+## Verification steps (reference)
+
+1. Parse and bound the input; select the tenant's policy.
+2. If the issuer is not authorized, return `issuerTrust: "untrusted"` immediately, with no network request.
+3. Resolve, through the restricted HTTPS resolver, the controller document, the verification method and the signed status list. Private, loopback, link-local and special-purpose addresses, non-default ports and redirects are refused; response sizes and decompression are bounded.
+4. Verify the Data Integrity proof; check the key is authorized by the controller and active in the trusted history; verify the status list signature; enforce freshness; record the observation for rollback detection.
+5. Return the six outcomes and any issues. There is no single verified verdict.
+
+## Reading a result
+
+| Observation                                                                                    | Meaning                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proof: "valid"`, `issuerAuthorization: "valid"`, `status: "active"`, `issuerTrust: "trusted"` | Signed by an authorized key of an issuer this verifier recognizes and not revoked now. Says nothing about the person or the truth of the claims |
+| `status: "unknown"` with `STATUS_STALE`                                                        | The issuer's list is out of date; treat as not active                                                                                           |
+| `status: "unknown"` with `STATUS_ROLLBACK`                                                     | An older list than one already observed; investigate                                                                                            |
+| `issuerTrust: "untrusted"`                                                                     | The issuer is not on this verifier's list                                                                                                       |
+
+## Ways to use a verifier
+
+- **SDK:** `verifyCredentialWrapper` with the offline or HTTPS resolver ([SDK guide](/sdk-guide/)).
+- **CLI:** `tiwizi verify` with `--online --allow-https` and explicit allowlists ([CLI reference](/cli-reference/)).
+- **HTTP API:** `POST /v1/credentials/verify` ([HTTP API reference](/http-api-reference/)).
+- **Browser:** the [Web Verifier](/web-verifier/), a client of that API.
+
+## Limitations to state to users
+
+First observation of a status list cannot be compared with earlier history; the status check depends on the issuer continuing to publish; historical verification uses a synthetic local evidence authority; the verifier does not authenticate the presenter. See [Limitations](/limitations/).

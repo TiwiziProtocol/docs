@@ -1,0 +1,54 @@
+These are the known boundaries of the current milestone. They are stated so reviewers do not infer capabilities that do not exist.
+
+## Release tracks
+
+The release policy (governance `policies/RELEASE_POLICY.md`, approved 2026-12-10) separates two questions.
+
+| Track                                   | Status                                                                                                                      |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| X. Experimental open-source publication | v0.1.0-alpha.1 Developer Preview prepared under this track                                                                  |
+| P. Production readiness                 | **Not met**: no independent interoperability, independent security audit, legal production approval or production hardening |
+
+Publishing the Developer Preview does not imply that any production-readiness gate is close to done.
+
+## Protocol
+
+- Bearer credentials: no holder binding, selective disclosure or replay protection.
+- Presenter identity and claim accuracy are never checked.
+- Issuer trust is local to each verifier; there is no registry or federation.
+- Open Badges compatibility is not claimed.
+- Identifiers use the provisional `urn:volunteer-protocol:v0.1:` namespace pending naming and namespace review.
+
+## Standards and interoperability
+
+- W3C test suites are not vendored; conformance is limited to documented tests. Full W3C compliance is not claimed.
+- Cross-suite verification with a Deno verifier works in one direction and shares JSON-LD and RDF canonicalization dependencies with the reference, so it is not independent interoperability.
+- A separate Rust prototype branch is not part of the accepted scope and carries unresolved dependency advisories.
+
+## Security
+
+- No independent audit or penetration test. The internal assessment is source-level and not independent.
+- First observation of a status list cannot be checked for rollback; restoring all of an issuer's storage from an older copy is detectable only with an external checkpoint.
+- Historical key verification uses a synthetic local evidence authority and a trusted local clock, not a public timestamp service.
+- Evidence digests depend on exact serialization; expired evidence cannot be renewed after key retirement.
+
+## Operations
+
+- Single writer per issuer storage directory, on a local filesystem with one mounting host. No HA, multi-writer or network filesystems.
+- Keys are files; no KMS or HSM. Backups are unencrypted and require stopping the issuer.
+- Status lists live one hour and are refreshed only when an operator runs the command.
+- No metrics, alerting, audit-log shipping, certificate automation or secret manager integration.
+- Rate limits are per process and in memory.
+- Key rotation and compromise handling exist in the SDK and demos but not in the operator CLI.
+
+## Tooling
+
+- Node 24 only; SQLite adapters need `node:sqlite`. No browser storage adapter.
+- Web Verifier: one credential per check, no URL or QR resolution, no batch, English only, not accessibility-audited with assistive-technology users.
+- Nothing is published to npm; build from the TiwiziProtocol repositories.
+
+## Legal and organizational
+
+- Licences: Apache-2.0 for software and CC BY 4.0 for specifications and documentation (copyright 2026 Jawad Benhammou). No legal review has been completed. The licences grant no rights in the project names or logos.
+- No organisation has adopted, integrated, piloted or endorsed Tiwizi Protocol. There is no real-data pilot.
+- Trademark, domain and npm scope availability for the Tiwizi name are unverified; only a preliminary web search was done, which is not trademark clearance.

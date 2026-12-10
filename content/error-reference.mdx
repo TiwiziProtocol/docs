@@ -1,0 +1,97 @@
+Codes below come from the API, CLI, SDK, verifier and Web Verifier sources and documents in the Tiwizi repositories. Messages are stable codes; raw transport, TLS or stack text is never returned.
+
+## HTTP API errors
+
+Body shape: `{ "error": { "code", "message"?, "requestId" } }`.
+
+| Status | Code                                                                 | When                                                                                              |
+| ------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 400    | `BAD_REQUEST`                                                        | Malformed JSON, unknown field, invalid reason or contribution, missing or invalid idempotency key |
+| 401    | `UNAUTHORIZED`                                                       | Missing or invalid bearer token                                                                   |
+| 403    | `FORBIDDEN`                                                          | Missing permission, issuer not allowed, or not approved by the trusted source                     |
+| 404    | `NOT_FOUND`                                                          | Unknown, malformed, other-tenant or other-issuer credential                                       |
+| 409    | `CONFLICT`                                                           | Idempotency key reused for another request or target                                              |
+| 409    | `LIFECYCLE_CONFLICT`, `LIFECYCLE_IN_PROGRESS`                        | Another operation owns this credential or key                                                     |
+| 409    | `CREDENTIAL_NOT_ACTIVE`                                              | Already revoked or corrected                                                                      |
+| 409    | `SOURCE_VERSION_CONFLICT`, `CONTRIBUTION_OVERLAP`                    | Source version or period conflicts                                                                |
+| 413    | `PAYLOAD_TOO_LARGE`                                                  | Envelope or credential over the limit                                                             |
+| 415    | `UNSUPPORTED_MEDIA_TYPE`                                             | Content-Type is not `application/json`                                                            |
+| 429    | `RATE_LIMITED`                                                       | Per-principal limit (verification default 60 per minute); `Retry-After` set                       |
+| 503    | `SERVICE_UNAVAILABLE`                                                | Issuer or authorization source unavailable; nothing was decided                                   |
+| 503    | `VERIFIER_POLICY_UNAVAILABLE`, `VERIFIER_NOT_READY`, `VERIFIER_BUSY` | No policy for tenant; trust dependencies unavailable; concurrency bound reached                   |
+| 504    | `TIMEOUT`                                                            | Deadline reached; the operation is not cancelled, so retry with the same key                      |
+
+Pending states returned with `202`: `REVOCATION_PENDING`, `CORRECTION_PENDING`.
+
+### Readiness (`GET /ready`, `503`) codes
+
+`RUNTIME_NOT_CONFIGURED`, `ISSUER_NOT_CONFIGURED`, `ISSUER_NOT_READY`, `IDEMPOTENCY_NOT_CONFIGURED`, `IDEMPOTENCY_NOT_READY`, `CONTRIBUTION_APPROVAL_NOT_CONFIGURED`, `LIFECYCLE_AUTHORIZATION_NOT_CONFIGURED`, `TRUSTED_AUTHORIZATION_NOT_READY`, `VERIFIER_NOT_CONFIGURED`, `VERIFIER_NOT_READY`. Startup refusal: `SERVICE_ROLE_MISMATCH`.
+
+## Verification issue codes
+
+Returned in `issues[]` of a completed verification: `PROOF_INVALID`, `KEY_NOT_ACTIVE`, `ISSUER_NOT_TRUSTED`, `STATUS_STALE`, `STATUS_ROLLBACK`, `STATUS_RESOLUTION_FAILED`, `HTTP_STATUS_DENIED`, `RESOLUTION_DENIED`, `TLS_VALIDATION_FAILED`, `CONNECTION_FAILED`, `DNS_RESOLUTION_FAILED`, `CONNECT_TIMEOUT`, `RESPONSE_TIMEOUT`, `CONTEXT_NOT_PINNED`, `CREDENTIAL_INVALID`.
+
+## Reference Server operations
+
+| Code                                                                                                                                                                                                  | Meaning                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `STORAGE_WRITER_LOCKED`                                                                                                                                                                               | Another process owns the issuer storage directory       |
+| `ISSUER_PERSISTENT_STATE_CORRUPT`                                                                                                                                                                     | Required persistent state is unreadable or inconsistent |
+| `ISSUER_STATE_ALREADY_EXISTS`                                                                                                                                                                         | `provision` refuses to overwrite an identity            |
+| `STATUS_PUBLICATION_ROLLBACK_DETECTED`                                                                                                                                                                | Published list is older than the latest checkpoint      |
+| `STATUS_PUBLICATION_UNCHECKPOINTED`                                                                                                                                                                   | Publication storage contains an unrecorded list         |
+| `STATUS_REFRESH_BLOCKED_PENDING_PUBLICATION`                                                                                                                                                          | A revocation is not yet published                       |
+| `STATUS_REFRESH_ROLLBACK_DETECTED`                                                                                                                                                                    | A recorded revocation bit is missing from the list      |
+| `BACKUP_TARGET_EXISTS`, `BACKUP_INTEGRITY_CHECK_FAILED`                                                                                                                                               | Backup refused or failed its integrity check            |
+| `BACKUP_MANIFEST_INVALID`, `BACKUP_MANIFEST_DIGEST_MISMATCH`, `BACKUP_PERMISSIONS_UNSAFE`, `BACKUP_COMPONENT_MISSING`, `BACKUP_UNEXPECTED_FILE`, `BACKUP_COMPONENT_CORRUPT`, `BACKUP_TENANT_MISMATCH` | Restore refused: backup is malformed or does not match  |
+| `RESTORE_TARGET_NOT_EMPTY`, `RESTORE_TARGET_PARENT_MISSING`, `RESTORE_INCONSISTENT`, `RESTORE_OLDER_THAN_EXTERNAL_CHECKPOINT`, `EXTERNAL_CHECKPOINT_MISMATCH`, `RESTORE_COMMIT_FAILED`                | Restore refused or failed; the target is left empty     |
+
+## CLI exit codes
+
+| Code | Meaning                                                                                                                                                                 |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Success                                                                                                                                                                 |
+| 1    | Usage or runtime error (for example `CONFIG_REQUIRED`, `REQUEST_REQUIRED`, `ID_REQUIRED`, `DOCUMENT_TOO_LARGE`, `PRIVATE_KEY_VIA_ARGS_REJECTED`, `ALREADY_INITIALIZED`) |
+| 2    | Validation failure                                                                                                                                                      |
+| 3    | Verification did not report a verified result                                                                                                                           |
+| 4    | Unauthorized                                                                                                                                                            |
+
+## SDK errors
+
+`SdkError` has a `code` and a message of the form `CODE: details`. Documented codes: `ISSUER_CONFIGURATION_REQUIRED`, `KEY_HISTORY_REQUIRED`, `HTTPS_RESOLUTION_DISABLED`, `STORE_INVALID`. Related core codes seen in verification and issuance: `IMMUTABLE_HISTORY`, `HISTORY_ROLLBACK`, `OVERLAP`, `IDEMPOTENCY_CONFLICT`, `STATUS_STALE`.
+
+## Web Verifier response codes
+
+Body shape: `{ "error": { "code", "requestId" } }`. These mean **no verification result exists**.
+
+| Status | Code                                                           | Meaning                                                                     |
+| ------ | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 403    | `ORIGIN_NOT_ALLOWED`                                           | `Origin` or `Sec-Fetch-Site` check failed                                   |
+| 401    | `UNAUTHENTICATED`                                              | Access gate credentials required                                            |
+| 415    | `UNSUPPORTED_MEDIA_TYPE`                                       | Not `application/json`                                                      |
+| 413    | `PAYLOAD_TOO_LARGE`                                            | Over the size limit                                                         |
+| 400    | `INVALID_REQUEST`                                              | Body unreadable or not exactly `{ "credential": object }`                   |
+| 408    | `REQUEST_TIMEOUT`                                              | The request body did not arrive within `TIWIZI_WEB_BODY_DEADLINE_MS`        |
+| 422    | `CREDENTIAL_REJECTED`                                          | Input not accepted as a credential                                          |
+| 429    | `RATE_LIMITED`                                                 | Local rate limit; `Retry-After` set                                         |
+| 503    | `SERVICE_BUSY`, `SERVICE_UNAVAILABLE`, `SERVICE_MISCONFIGURED` | Concurrency full, verifier unreachable, or invalid deployment configuration |
+| 504    | `TIMEOUT`                                                      | Upstream took too long                                                      |
+| 502    | `UNEXPECTED_RESPONSE`                                          | Upstream answer did not match the contract and was discarded                |
+| 500    | `INTERNAL_ERROR`                                               | Unexpected server error                                                     |
+
+An invalid `TIWIZI_WEB_ACCESS_SHA256` makes every non-probe request answer plain `503`.
+
+### Web Verifier configuration codes
+
+Logged at startup as `{"event":"CONFIG_INVALID","code":…}` and surfaced as `SERVICE_MISCONFIGURED`:
+
+| Code                                                                                                                                                               | Cause                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `MISSING_TIWIZI_VERIFIER_API_URL`, `INVALID_TIWIZI_VERIFIER_API_URL`                                                                                               | Missing, or not an origin-only HTTP(S) URL                            |
+| `MISSING_TIWIZI_VERIFIER_API_TOKEN`, `INVALID_TIWIZI_VERIFIER_API_TOKEN`                                                                                           | Missing, or not 16–512 printable characters                           |
+| `AMBIGUOUS_TIWIZI_VERIFIER_API_TOKEN`, `UNREADABLE_TIWIZI_VERIFIER_API_TOKEN_FILE`                                                                                 | Both token forms set, or the file is unreadable                       |
+| `INVALID_TIWIZI_WEB_ALLOWED_ORIGINS`                                                                                                                               | An entry is not an exact origin                                       |
+| `TRUSTED_PROXY_REQUIRES_ALLOWED_ORIGINS`                                                                                                                           | `TIWIZI_WEB_TRUSTED_PROXY_HOPS` is above zero without allowed origins |
+| `INVALID_TIWIZI_WEB_ACCESS_SHA256`                                                                                                                                 | Set but not 64 lowercase hex characters                               |
+| `INVALID_TIWIZI_WEB_BODY_DEADLINE_MS`                                                                                                                              | Not an integer from 500 to 60000                                      |
+| `INVALID_TIWIZI_WEB_UPSTREAM_TIMEOUT_MS`, `INVALID_TIWIZI_WEB_RATE_LIMIT_PER_MINUTE`, `INVALID_TIWIZI_WEB_MAX_CONCURRENT`, `INVALID_TIWIZI_WEB_TRUSTED_PROXY_HOPS` | Out of range                                                          |

@@ -1,0 +1,19 @@
+## In one paragraph
+
+Tiwizi Protocol defines a W3C Verifiable Credentials 2.0 profile in which an **issuer** (an organization that approved a volunteer's contribution) signs a small credential, and any **verifier** can later check it and report several separate answers: is the signature valid, was that key authorized by the issuer, is the credential currently revoked, and does this verifier's own policy trust that issuer.
+
+## The pieces
+
+- **A credential profile.** One contribution per credential: an opaque activity URI, a start and end time with timezone, approved minutes, a short role text and an approval method (`manual_review` or `reviewed_attendance`). The subject is an issuer-scoped opaque identifier, not a name or contact detail.
+- **A proof format.** W3C Data Integrity with the `eddsa-rdfc-2022` cryptosuite, using Digital Bazaar libraries in the reference implementation.
+- **Revocation.** Each credential carries a Bitstring Status List entry. Revocation is irreversible in this profile.
+- **Correction by replacement.** A signed credential is never edited. A correction issues a new credential and revokes the old one.
+- **Verifier-defined trust.** There is no central registry. Each verifier decides which issuers it trusts, using its own key history and policy.
+
+## A reference implementation of all of it
+
+The repository contains a TypeScript SDK, a CLI, an HTTP API with a Reference Server, and a Web Verifier. They exist to make the profile concrete and testable with synthetic data. They are an engineering reference, not a production service (see [Limitations](/limitations/)).
+
+## Who it is for
+
+Developers and reviewers evaluating the design: implementers who might write an issuer or a verifier, and independent reviewers who will examine the specification and code. The [Architecture](/architecture/) and [Trust model](/trust-model/) pages are the best starting points.

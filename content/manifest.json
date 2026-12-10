@@ -1,0 +1,74 @@
+{
+  "sections": [
+    {
+      "title": "Overview",
+      "items": [
+        { "slug": "introduction", "title": "Introduction" },
+        { "slug": "what-it-is", "title": "What Tiwizi Protocol is" },
+        { "slug": "what-it-is-not", "title": "What Tiwizi Protocol is not" },
+        { "slug": "five-minute-overview", "title": "Five-minute overview" }
+      ]
+    },
+    {
+      "title": "Concepts",
+      "items": [
+        { "slug": "architecture", "title": "Architecture" },
+        { "slug": "trust-model", "title": "Trust model" },
+        { "slug": "credential-lifecycle", "title": "Credential lifecycle" }
+      ]
+    },
+    {
+      "title": "Get started",
+      "items": [
+        { "slug": "installation", "title": "Installation" },
+        {
+          "slug": "reference-server-quickstart",
+          "title": "Reference Server quickstart"
+        },
+        { "slug": "examples", "title": "Examples" }
+      ]
+    },
+    {
+      "title": "Guides and reference",
+      "items": [
+        { "slug": "sdk-guide", "title": "SDK guide" },
+        { "slug": "cli-reference", "title": "CLI reference" },
+        { "slug": "http-api-reference", "title": "HTTP API reference" },
+        { "slug": "issuer-guide", "title": "Issuer implementation guide" },
+        { "slug": "verifier-guide", "title": "Verifier implementation guide" },
+        { "slug": "web-verifier", "title": "Web Verifier" }
+      ]
+    },
+    {
+      "title": "Operate",
+      "items": [
+        { "slug": "docker-deployment", "title": "Docker deployment" },
+        { "slug": "backup-and-recovery", "title": "Backup and recovery" },
+        {
+          "slug": "security-and-privacy",
+          "title": "Security and privacy model"
+        }
+      ]
+    },
+    {
+      "title": "Specification",
+      "items": [
+        { "slug": "protocol-specification", "title": "Protocol specification" },
+        {
+          "slug": "contexts-and-schemas",
+          "title": "JSON-LD contexts and schemas"
+        },
+        { "slug": "error-reference", "title": "Error reference" }
+      ]
+    },
+    {
+      "title": "Project",
+      "items": [
+        { "slug": "limitations", "title": "Limitations" },
+        { "slug": "contributing", "title": "Contribution guide" },
+        { "slug": "governance", "title": "Governance" },
+        { "slug": "roadmap", "title": "Roadmap" }
+      ]
+    }
+  ]
+}

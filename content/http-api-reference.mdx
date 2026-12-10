@@ -1,0 +1,65 @@
+The API is a synthetic, private service provided by the Reference Server (`tiwizi-api`). The detailed source document is `docs/API_REFERENCE.md` in tiwizi-server; this page is a summary. A process runs as `issuer`, `verifier` or `combined`; wiring issuer infrastructure into a verifier role (or the reverse) is rejected at startup with `SERVICE_ROLE_MISMATCH`.
+
+## Authentication and tenancy
+
+Bearer tokens only. Configuration stores SHA-256 digests of tokens, never plaintext. Each key is bound to a tenant, a principal and a permission set (`credentials:issue`, `credentials:read`, `credentials:revoke`, `credentials:correct`, `credentials:verify`). Callers cannot choose a tenant, issuer, policy or approval: unknown request fields are rejected.
+
+## Routes
+
+| Method and path                          | Permission            | Purpose                                                                   |
+| ---------------------------------------- | --------------------- | ------------------------------------------------------------------------- |
+| `GET /health`                            | none                  | Liveness                                                                  |
+| `GET /ready`                             | none                  | Role-aware readiness; `503` with a machine-readable `code` when not ready |
+| `POST /v1/credentials/issue`             | `credentials:issue`   | Issue; requires `Idempotency-Key`                                         |
+| `GET /v1/credentials/{id}`               | `credentials:read`    | Export the signed credential via the SDK                                  |
+| `POST /v1/credentials/{id}/revoke`       | `credentials:revoke`  | Revoke; body `{ "reason": … }`                                            |
+| `POST /v1/credentials/{id}/correct`      | `credentials:correct` | Replace; body `{ "sourceVersion", "contribution" }`                       |
+| `POST /v1/credentials/verify`            | `credentials:verify`  | Verify one credential under the tenant's policy                           |
+| `GET`/`HEAD` issuer and status list URLs | none                  | Public controller document and signed status list                         |
+
+## Issue
+
+Body is a strict object: `subject`, `sourceVersion` and `contribution`. A separately configured trusted approval registry must approve the exact request; authentication alone never approves a contribution.
+
+- `201 Created` only when the credential is confirmed active; `Location` points at the retrieval route.
+- `202 Accepted` while another owner is processing the same operation or recovery is pending (never stored as a completed result).
+- `400` malformed or invalid, `401`, `403` (missing permission, issuer or approval), `409` (idempotency key reused for a different request), `500`/`503` for failures.
+
+`Idempotency-Key` is 1–128 characters from `A–Z a–z 0–9 _ -` and is scoped to tenant, principal, action and issuer.
+
+## Revoke and correct
+
+Both require a trusted lifecycle authorization decision from the operator registry and an `Idempotency-Key`. Revoke returns `200` with `state: "revoked"` only after the new status list is published, read back and verified, or `202 REVOCATION_PENDING`. Correct returns `201` with the replacement only when the original is revoked and the replacement is active, or `202 CORRECTION_PENDING`. A `504 TIMEOUT` does not cancel the operation: retry with the same key.
+
+## Verify
+
+`POST /v1/credentials/verify` with exactly `{ "credential": { … } }` (envelope at most 66,560 bytes, credential at most 65,536). HTTP `200` means the verification completed; read every outcome independently. Any non-2xx means **no verification result exists**.
+
+```json
+{
+  "proof": "valid",
+  "issuerAuthorization": "valid",
+  "status": "active",
+  "issuerTrust": "trusted",
+  "presenterIdentity": "not_checked",
+  "claimAccuracy": "not_checked",
+  "issues": [],
+  "policyId": "tenant-a-policy",
+  "checkedAt": "2026-12-08T22:42:58.411Z"
+}
+```
+
+An invalid signature is reported as `proof: "unknown"` with issue `PROOF_INVALID`. If the issuer is not in the tenant's authorized list, the verifier answers `issuerTrust: "untrusted"` without any network request. Redirects are never followed.
+
+## Status list freshness
+
+Published lists are valid for one hour and are not refreshed in the background. Run `tiwizi-api refresh-status --config <file> --tenant <id>` (the issuer must be stopped, because it needs writer ownership). Without a fresh list verifications report `STATUS_STALE` and issuance fails closed.
+
+## Worked examples
+
+<CodeFile
+  path="examples/developer-preview/http-api/issuer-http.mjs"
+  lang="js"
+/>
+
+The HTTPS quickstart client for issue, retrieve, verify, revoke and correct is tiwizi-server `deploy/client/tiwizi-client.mjs` (see [Examples](/examples/)). Error codes are listed in the [Error reference](/error-reference/).

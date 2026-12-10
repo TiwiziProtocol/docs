@@ -1,0 +1,52 @@
+Every example below is a file in a Tiwizi repository that is executed by a test or by CI against the accepted implementation. The pages show pinned copies of those files, checked byte for byte against the named commit, so what you read is what runs.
+
+| Example                                                    | File                                                                                | Exercised by                                            |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| SDK issuance, offline verification, correction, revocation | tiwizi-conformance `examples/developer-preview/sdk/issue-verify-correct-revoke.mjs` | Developer examples test                                 |
+| CLI operation (revocation and completed correction)        | tiwizi-conformance `examples/developer-preview/cli/walkthrough.sh`                  | Developer examples test                                 |
+| HTTP API integration against a running issuer              | tiwizi-conformance `examples/developer-preview/http-api/issuer-http.mjs`            | Developer examples test                                 |
+| Independent online verification incl. a tampered copy      | tiwizi-conformance `examples/developer-preview/docker/online-verification.sh`       | tiwizi-conformance CI job `developer-examples`          |
+| Reference Server deployment                                | tiwizi-server `deploy/quickstart.sh`, `deploy/client/tiwizi-client.mjs`             | tiwizi-server CI job `reference-deployment` (24 checks) |
+
+Examples use synthetic data and generate their own temporary keys. The four developer-preview examples run from a checkout of tiwizi-conformance after `node scripts/verify-vendor.mjs && npm ci --ignore-scripts && bash scripts/prepare-sources.sh --build`, which installs the SDK from verified tarballs and builds the CLI and reference server from verified snapshots (see [Installation](/installation/)).
+
+## SDK: issue, verify, correct, revoke
+
+<CodeFile
+  path="examples/developer-preview/sdk/issue-verify-correct-revoke.mjs"
+  lang="js"
+/>
+
+Run it: `node examples/developer-preview/sdk/issue-verify-correct-revoke.mjs`
+
+## CLI walkthrough
+
+<CodeFile path="examples/developer-preview/cli/walkthrough.sh" lang="bash" />
+
+Run it: `bash examples/developer-preview/cli/walkthrough.sh`
+
+## HTTP API integration
+
+<CodeFile
+  path="examples/developer-preview/http-api/issuer-http.mjs"
+  lang="js"
+/>
+
+Run it: `node examples/developer-preview/http-api/issuer-http.mjs`
+
+## Independent online verification
+
+<CodeFile
+  path="examples/developer-preview/docker/online-verification.sh"
+  lang="bash"
+/>
+
+It needs the Compose deployment left running: `KEEP=1 bash .sources/tiwizi-server/deploy/quickstart.sh`, then `bash examples/developer-preview/docker/online-verification.sh`. The verifier container holds no issuer volume and no issuer key; it applies its own trust policy. A tampered copy returns `proof: unknown` with issue `PROOF_INVALID`.
+
+## Reference Server deployment
+
+The Compose quickstart provisions an issuer, starts an independent verifier and runs the whole lifecycle with 24 checks. Its synthetic client is:
+
+<CodeFile path="deploy/client/tiwizi-client.mjs" lang="js" lines="1-60" />
+
+See the [Reference Server quickstart](/reference-server-quickstart/) for how it is used (`client verify <credential.json>` in step 7), and the [verifier guide](/verifier-guide/).

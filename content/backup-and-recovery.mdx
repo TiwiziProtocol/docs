@@ -1,0 +1,39 @@
+Implemented in tiwizi-server `packages/api/src/backup.ts` as `tiwizi-api backup` and `tiwizi-api restore`, exercised by in-process and real-process tests and by steps 10a–10c of the quickstart. Synthetic reference only.
+
+## What a backup contains
+
+Everything named in the configuration: per issuer tenant the signing key (**secret**), controller document, key history, issuance store, publication store, publication checkpoints and authorization registry; the idempotency store; and each verifier's trusted key history and rollback store. A `manifest.json` records files, sizes, SHA-256 digests, the latest checkpoint and the credential count. TLS keys, token digests and the configuration file are **not** included.
+
+## Taking a backup
+
+```bash
+compose stop issuer
+compose run --rm issuer-admin backup --config /etc/tiwizi/config.json --out /var/backups/tiwizi/backup-1
+compose run --rm issuer-admin checkpoint --config /etc/tiwizi/config.json --tenant tenant-a
+```
+
+The issuer must be stopped: the command needs writer ownership and otherwise fails with `STORAGE_WRITER_LOCKED`, writing nothing. Each database is copied with the SQLite online-backup API and integrity-checked. Output is staged and renamed only when complete; an existing target is refused (`BACKUP_TARGET_EXISTS`).
+
+Record the printed `manifestSha256` and the checkpoint **outside** the backup.
+
+## Restoring
+
+```bash
+tiwizi-api restore --config <target-config.json> --from <backup-dir> \
+  --manifest-sha256 <hex> --external-checkpoint <checkpoint.json>
+```
+
+Restore writes only into empty target paths and fails closed, leaving nothing behind. It opens the staged state with the real issuer runtime before moving it into place. Failure codes include `BACKUP_MANIFEST_INVALID`, `BACKUP_MANIFEST_DIGEST_MISMATCH`, `BACKUP_PERMISSIONS_UNSAFE`, `BACKUP_COMPONENT_MISSING`, `BACKUP_COMPONENT_CORRUPT`, `BACKUP_TENANT_MISMATCH`, `RESTORE_TARGET_NOT_EMPTY`, `RESTORE_INCONSISTENT`, `RESTORE_OLDER_THAN_EXTERNAL_CHECKPOINT` and `EXTERNAL_CHECKPOINT_MISMATCH` (full list in the [Error reference](/error-reference/)).
+
+## What has been demonstrated
+
+Restoring into separate volumes and starting the restored issuer on the same public identity gave byte-identical credentials, unchanged proofs and keys, retained revocations, and a working new lifecycle verified by the independent verifier.
+
+## Limits you must understand
+
+- Restoring an older backup **rolls the issuer back**: later issuances and revocations are lost from its records. Revocations must be re-applied from the operator's own records.
+- Without an external checkpoint kept somewhere the issuer host cannot rewrite, replacing all issuer storage with an older consistent copy is undetectable.
+- Running a restored copy and the original at once forks the issuer. External checkpoints detect this at the next restore.
+- Verifiers that saw a newer status list reject the older restored one (`STATUS_ROLLBACK`) until the issuer publishes a newer list. This is intended.
+- Restoring an older verifier rollback store weakens that verifier's protection.
+- Backups are **not encrypted** and contain the signing key. Protect them like the live key.

@@ -1,0 +1,29 @@
+These statements matter as much as the feature list. Each one reflects what the code and specification actually do today.
+
+## It is not a truth machine
+
+A valid credential shows that a particular key signed particular claims. The protocol does **not** establish that the contribution happened, that the minutes are accurate, or that the issuer is honest. The verifier always reports `claimAccuracy: "not_checked"`.
+
+## It does not identify the person presenting a credential
+
+Credentials are bearer documents. There is no holder binding, presenter authentication or replay protection. The verifier always reports `presenterIdentity: "not_checked"`. Anyone holding a credential can present it.
+
+## It has no universal "verified" answer
+
+Verification returns independent outcomes (proof, issuer authorization, status, issuer trust, presenter identity, claim accuracy). The SDK, API and Web Verifier deliberately have no single `verified` boolean or badge, because collapsing them would hide which questions were not answered.
+
+## It is not a central service
+
+No Tiwizi-operated or third-party service is required for any protocol operation. Issuers publish their own documents; verifiers choose their own trust.
+
+## It is not production software
+
+Single-writer SQLite storage, a synthetic local evidence authority, signing keys on disk, unencrypted backups and in-memory rate limits are reference choices. There is no high availability, KMS or HSM custody, monitoring or encrypted backup.
+
+## It is not certified, audited or fully standards-conformant
+
+No independent security audit has been performed. No independent interoperable implementation exists: a one-direction cross-suite check with a Deno verifier shares the same canonicalization dependencies and does not establish interoperability. W3C conformance is partial and not claimed. Open Badges compatibility, selective disclosure and legal or privacy-law compliance are not claimed.
+
+## It is not published
+
+No package is on npm and there is no deployment. Build everything from source. The source is licensed under Apache-2.0 (software) and CC BY 4.0 (specifications and documentation).

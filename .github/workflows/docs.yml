@@ -1,0 +1,54 @@
+name: Docs checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  docs-portal:
+    # Typecheck, lint, format, unit tests (17), pinned upstream files, static build, internal link and
+    # anchor validation (source, built output, included files), no-external-resources check, audit, then
+    # real-browser smoke tests (22: navigation, search, light/dark, mobile, axe-core WCAG 2.x A/AA automated
+    # checks; not a WCAG conformance claim). This workflow never deploys anything.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Node.js 24 (pinned, checksum-verified)
+        run: bash .github/ci/tools.sh node
+      - run: npm ci --ignore-scripts
+      - name: Included upstream files match their pinned digests
+        run: npm run check:sources
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - name: Unit tests (17)
+        run: npm run test:unit
+      - run: npm run build
+      - run: npm run check:links
+      - run: npm run check:external
+      - run: npm run check:markdown
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - name: Browser smoke tests (22)
+        run: npm run test:smoke
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: gitleaks 8.24.3 (pinned, checksum-verified)
+        run: bash .github/ci/tools.sh gitleaks
+      - name: Secret scan of the full history
+        run: gitleaks git --redact --exit-code 1

@@ -1,0 +1,28 @@
+## Principle
+
+There is no mandatory central authority. A verifier defines its own policy: which issuers it recognizes, which public keys it trusts for each issuer and when, which certificate authorities and URLs it will resolve, and how fresh a status list must be.
+
+## What each outcome establishes
+
+| Question                                                   | Outcome               | Established by                                                        | Not established                              |
+| ---------------------------------------------------------- | --------------------- | --------------------------------------------------------------------- | -------------------------------------------- |
+| Does the signature verify with the key named in the proof? | `proof`               | Data Integrity verification                                           | That the key belongs to a trustworthy issuer |
+| Was that key authorized and active for the issuer?         | `issuerAuthorization` | Issuer controller document **and** the verifier's trusted key history | Organizational legitimacy                    |
+| Is the credential revoked?                                 | `status`              | A fresh, signed, non-rolled-back status list                          | Anything about claim accuracy                |
+| Does this verifier recognize the issuer?                   | `issuerTrust`         | Membership in the verifier's authorized-issuer list                   | Honesty, legal status                        |
+| Is the presenter the subject?                              | `presenterIdentity`   | Never                                                                 | —                                            |
+| Are the claims true?                                       | `claimAccuracy`       | Never                                                                 | —                                            |
+
+`status: "unknown"` is never treated as `active`. An untrusted issuer is answered without any network request to it, so reachability never creates trust.
+
+## Key history
+
+Each verifier keeps a hash-chained, append-only public key history per issuer. A verification is checked against keys that were authorized at the relevant time. Historical verification needs independently authenticated evidence of when a key was authorized or compromised; the reference supplies a **synthetic local evidence authority**, which is not a public timestamp service.
+
+## Status freshness and rollback
+
+A status list is accepted only while it is within its validity window and its maximum age. The verifier records each observation (digest and time) in persistent storage and refuses an older list or a different list at the same time. Limitation: the first observation of a list cannot be checked against earlier history, and restoring an old verifier store weakens its protection.
+
+## The operator is trusted
+
+A verifier's operator, the issuer's operator and the machines that run them are trusted parties in this model. Domain control establishes a key relationship, not organizational trust.

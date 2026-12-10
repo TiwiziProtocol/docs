@@ -1,0 +1,44 @@
+{
+  "name": "@tiwizi/docs",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "prebuild": "node scripts/build-search-index.mjs",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "format:check": "prettier --check . --ignore-path .prettierignore",
+    "test:unit": "vitest run",
+    "check:links": "node scripts/check-links.mjs",
+    "check:external": "node scripts/check-external.mjs",
+    "test:smoke": "playwright test e2e/smoke.spec.ts",
+    "screenshots": "playwright test e2e/screenshots.spec.ts",
+    "serve": "node scripts/serve.mjs out",
+    "check:sources": "node scripts/check-sources.mjs",
+    "check:markdown": "node scripts/check-markdown-links.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "next-mdx-remote": "6.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remark-gfm": "4.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

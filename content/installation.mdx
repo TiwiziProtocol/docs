@@ -1,0 +1,76 @@
+No Tiwizi package is published to npm or any other registry. The only supported installation for the current milestone is **from source**, by cloning the TiwiziProtocol repositories.
+
+## Requirements
+
+- Node.js 24 (`.nvmrc` is `24`; `engines` is `>=24 <25`). The SQLite adapters use the built-in `node:sqlite` module.
+- npm (ships with Node).
+- Docker Engine with Compose v2, only for the [Reference Server quickstart](/reference-server-quickstart/) and the container deployment.
+
+## How the repositories fit together
+
+Each repository builds on its own from a clean checkout. Repositories that use the SDK do not download it: they carry the SDK package tarballs built by `tiwizi-sdk-js` in `vendor/`, with a `PROVENANCE.json` that records the source commit and every tarball's digest. `node scripts/verify-vendor.mjs` checks those digests and must run before `npm ci`.
+
+| Repository           | Uses                                                          |
+| -------------------- | ------------------------------------------------------------- |
+| `tiwizi-sdk-js`      | pinned copies of the `tiwizi-spec` context and schema         |
+| `tiwizi-cli`         | SDK tarballs                                                  |
+| `tiwizi-server`      | SDK tarballs                                                  |
+| `tiwizi-verifier`    | the server's HTTP API; a server source snapshot for its tests |
+| `tiwizi-conformance` | SDK tarballs and source snapshots of all the above            |
+
+## Build the SDK from source
+
+```bash
+git clone https://github.com/TiwiziProtocol/tiwizi-sdk-js.git
+cd tiwizi-sdk-js
+npm ci --ignore-scripts
+npm run build             # tsc -b, package-local dist/ directories
+```
+
+`--ignore-scripts` is intentional: the lockfile is installed without running dependency install scripts.
+
+## Verify your checkout
+
+```bash
+npm run lint
+npm run typecheck
+npm test                  # SDK unit tests
+npm run test:consumer     # SDK installed from packed tarballs into an isolated project
+npm run demo:lifecycle    # integrated synthetic lifecycle demonstration
+```
+
+Other demonstrations: `npm run demo:issuance`, `demo:correction`, `demo:resolver`, `demo:key-rotation`, `poc`. The repository's `package.json` lists every script.
+
+## Use the packages from a local checkout
+
+To use the packages from another local project, install the packed tarballs; the isolated consumer test does exactly this:
+
+```bash
+npm run pack:check        # npm pack --dry-run for every package
+npm run test:consumer     # scripts/consumer-test.sh: npm pack, then install only from the tarballs
+```
+
+Do not write `npm install @volunteer-protocol/sdk` expecting a registry download: that name is not published and the scope is not reserved.
+
+## Run the CLI from source
+
+```bash
+git clone https://github.com/TiwiziProtocol/tiwizi-cli.git
+cd tiwizi-cli
+node scripts/verify-vendor.mjs && npm ci --ignore-scripts && npm run build
+node packages/cli/bin/tiwizi.js --help
+```
+
+## Build the reference server, the Web Verifier and this documentation
+
+Each has its own lockfile:
+
+```bash
+cd tiwizi-server   && node scripts/verify-vendor.mjs && npm ci --ignore-scripts && npm run build
+cd tiwizi-verifier && npm ci --ignore-scripts && npm run build
+cd docs            && npm ci --ignore-scripts && npm run build
+```
+
+## Synthetic data only
+
+Do not use real personal data or production keys with this software. Generated keys are for tests.

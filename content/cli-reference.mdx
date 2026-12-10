@@ -1,0 +1,50 @@
+`tiwizi` is a local operator tool for synthetic experiments. It drives the SDK against local SQLite stores; it contains no cryptography of its own. Run it from a tiwizi-cli checkout with `node packages/cli/bin/tiwizi.js` (the `tiwizi` bin name applies once the package is installed from a tarball).
+
+## Usage
+
+```text
+tiwizi <command> [options]
+tiwizi verify <credential.json> [--online|--offline] [--config <verifier.json>] [--json]
+tiwizi verify <credential.json> --online --allow-https --allowed-urls <urls> --allowed-origins <origins>
+```
+
+## Commands
+
+| Command    | Purpose                                                                                                                                  | Main options                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `init`     | Create local SQLite stores, an Ed25519 key and a trusted config (synthetic)                                                              | `--config <path>`                                                                                                          |
+| `validate` | Validate a JSON file. Contribution-shaped files get a **subset** of field checks; full schema validation applies to credential documents | `--file <path>`                                                                                                            |
+| `issue`    | Issue a credential                                                                                                                       | `--config`, `--request <file>`                                                                                             |
+| `export`   | Export a credential by id                                                                                                                | `--config`, `--id <credentialId>`, `--request <file>`                                                                      |
+| `verify`   | Verify a credential                                                                                                                      | `--credential <file>` or positional file, `--status <file>`, `--config`, `--online`/`--offline`, `--allow-https`, `--json` |
+| `correct`  | Requests, publishes the revocation, reads back, then reports completion                                                                  | `--config`, `--id <oldId>`, `--request <file>`                                                                             |
+| `revoke`   | Revoke a credential and publish the new status list                                                                                      | `--config`, `--id <credentialId>`, `--request <file>`                                                                      |
+| `status`   | Show status list information                                                                                                             | `--config`                                                                                                                 |
+| `demo`     | Run an integrated lifecycle demonstration                                                                                                | `--config`                                                                                                                 |
+
+Global options: `--help`, `--version`, `--json` (machine-readable output), `--config <file>` (trusted config; required for issue, export, correct, revoke, status and verify).
+
+## Behavior you should know
+
+- **Private keys never travel on the command line.** An argument that looks like a private key is rejected (`PRIVATE_KEY_VIA_ARGS_REJECTED`). Keys live in files written with mode 0600.
+- **Offline by default.** Verification does not touch the network unless you pass `--online`, and HTTPS needs `--allow-https` with explicit allowed URLs and origins.
+- **Fail closed.** An unavailable or stale status list, a missing file or a tampered proof yields a non-zero exit code, never success.
+- **No universal "verified".** Output lists proof, issuer authorization and status separately.
+- **Trust model of the CLI.** The request file for `issue` carries `issuer`, `tenantId`, `subject`, `sourceVersion`, an `approved` flag and the contribution. In this single-operator local tool the operator who runs the command is the approver. The HTTP API behaves differently: callers cannot assert approval (see [HTTP API reference](/http-api-reference/)).
+- **`correct` reports completion only when it is complete.** It reserves the replacement, publishes the original's revocation, reads the published status list back and prints `"state": "active"` (with `"oldState": "revoked"` and `"publicationState": "published"`) only when the original's status bit is set and the replacement's is clear. If publication fails or the process is interrupted it exits 1 with `"state": "pending"`; re-run the same command with the same request file to resume. The same replacement is reused and a second one is never created. While a correction is unfinished the store refuses further publications (`PUBLICATION_QUEUE_BLOCKED`).
+- **`status` does not verify.** It prints the stored status list and states that proof and rollback were not checked.
+- **Config.** `init` writes a version 1 config naming the issuer URL, tenant id, three SQLite stores (`history`, `issuance`, `publisher`), the key files and the schema and context paths.
+
+## Exit codes
+
+| Code | Meaning                                       |
+| ---- | --------------------------------------------- |
+| 0    | Success                                       |
+| 1    | Usage or runtime error                        |
+| 2    | Validation failure                            |
+| 3    | Verification did not report a verified result |
+| 4    | Unauthorized                                  |
+
+## Worked example
+
+<CodeFile path="examples/developer-preview/cli/walkthrough.sh" lang="bash" />

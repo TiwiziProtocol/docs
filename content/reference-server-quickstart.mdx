@@ -1,0 +1,38 @@
+The quickstart is a script that performs every operator step with real commands against real containers: provision an issuer, configure trusted approvals, start the issuer, onboard and start an independent verifier, issue, retrieve, verify over HTTPS, correct, revoke, verify the updated status, then back up and restore into separate volumes. The script fails on the first unmet expectation (24 checks).
+
+## Run it
+
+From a tiwizi-server checkout, with Docker running (`WEB=1` also needs a tiwizi-verifier checkout next to it, or `TIWIZI_WEB_VERIFIER_CONTEXT` pointing at one):
+
+```bash
+bash deploy/quickstart.sh            # removes containers and volumes when finished
+KEEP=1 bash deploy/quickstart.sh     # leaves the deployment running for inspection
+WEB=1 bash deploy/quickstart.sh      # additionally starts the Web Verifier and runs its checks
+```
+
+The synthetic network is `internal: true`: it has no route off the host. The script builds the pinned image (`tiwizi-reference:0.1.0-synthetic`), so the first run downloads the pinned base image.
+
+## What each step does
+
+| Step | Action                                                                                                                                                           |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Build the reference image                                                                                                                                        |
+| 1    | `synthetic-init` creates a synthetic CA, TLS certificates, tokens and configs; `issuer-provision` creates the issuer identity, key history and first status list |
+| 2    | `registry-admin approve-contribution` records trusted approvals in the operator registry                                                                         |
+| 3    | Start the issuer                                                                                                                                                 |
+| 4    | `verifier-onboard` (`trust-issuer`) fetches the issuer's controller document over HTTPS and records its key; start the verifier                                  |
+| 5–7  | Issue, retrieve and verify with the independent verifier                                                                                                         |
+| 8–9  | Correct one credential, issue and revoke another, verify the updated status                                                                                      |
+| 10   | Stop the issuer, back it up, restore into separate volumes, start the restored issuer, verify byte-identical credentials and run a new lifecycle                 |
+
+## The script
+
+<CodeFile path="deploy/quickstart.sh" lang="bash" lines="1-60" />
+
+The remaining lines are in the file in tiwizi-server. The client used for steps 5–9 is `deploy/client/tiwizi-client.mjs`; it is shown on the [Examples](/examples/) page.
+
+## After it runs
+
+With `KEEP=1`, inspect the deployment with `docker compose -f deploy/compose.yaml -p tiwizi-quickstart ps`. Remove it with `docker compose -f deploy/compose.yaml -p tiwizi-quickstart --profile setup --profile tools --profile dr --profile web down -v --remove-orphans`.
+
+This is a demonstration deployment with synthetic secrets. It is not a production template (see [Docker deployment](/docker-deployment/)).
